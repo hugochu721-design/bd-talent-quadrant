@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BD 人才象限管理系统 - 专业版</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation"></script>
+    <style>
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #4472C4;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .chart-container {
+            position: relative;
+            height: 600px;
+            margin: 20px 0;
+        }
+        .data-section {
+            margin-top: 30px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 5px;
+        }
+        .data-section h3 {
+            color: #4472C4;
+            margin-top: 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+        th {
+            background: #4472C4;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+        .quadrant-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .legend-color {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+        }
+        .instructions {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .data-input-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 5px;
+        }
+        .data-input-section h3 {
+            color: #856404;
+            margin-top: 0;
+        }
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+            align-items: center;
+        }
+        .input-row input {
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            width: 120px;
+        }
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-add {
+            background: #4472C4;
+            color: white;
+        }
+        .btn-add:hover {
+            background: #365a9e;
+        }
+        .btn-update {
+            background: #00B050;
+            color: white;
+            margin-top: 10px;
+        }
+        .btn-update:hover {
+            background: #008040;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏆 BD 人才象限管理系统</h1>
+        
+        <div class="quadrant-legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #00B050;"></div>
+                <span>王牌 (高 KPI, 正能量)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FFFF00;"></div>
+                <span>被动 (高 KPI, 负能量)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #00B0F0;"></div>
+                <span>潜力 (低 KPI, 正能量)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FF0000;"></div>
+                <span>高危 (低 KPI, 负能量)</span>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="talentChart"></canvas>
+        </div>
+
+        <div class="data-input-section">
+            <h3>📝 快速输入 Host 数据</h3>
+            <div class="input-row">
+                <input type="text" id="inputName" placeholder="Host 姓名">
+                <input type="number" id="inputKPI" placeholder="KPI 得分" min="0" max="100">
+                <input type="number" id="inputEnergy" placeholder="能量值 (1-5)" min="1" max="5">
+                <input type="number" id="inputLastMonth" placeholder="上月 KPI" min="0" max="100">
+                <button class="btn btn-add" onclick="addHost()">新增 Host</button>
+            </div>
+            <button class="btn btn-update" onclick="updateChart()">🔄 更新图表</button>
+        </div>
+
+        <div class="data-section">
+            <h3>📊 数据表格</h3>
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Host 姓名</th>
+                        <th>KPI 得分</th>
+                        <th>能量值 (1-5)</th>
+                        <th>象限分类</th>
+                        <th>上月 KPI</th>
+                        <th>进步状态</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="instructions">
+            <h3>📖 使用说明</h3>
+            <p><strong>1. 更新数据：</strong></p>
+            <ul>
+                <li>在上方输入框中输入 Host 数据，按「新增 Host」。</li>
+                <li>或者，直接修改下方 JavaScript 中的 <code>hostData</code> 阵列。</li>
+            </ul>
+            <p><strong>2. 嵌入 Notion：</strong></p>
+            <ul>
+                <li><strong>方法 A：</strong>将此 HTML 上传到网路 hosting（如 GitHub Pages、Netlify），然后在 Notion 使用 "Embed" 功能贴上网址。</li>
+                <li><strong>方法 B：</strong>在 Notion 使用 "Code" block，贴上完整 HTML（部分功能可能受限）。</li>
+                <li><strong>方法 C：</strong>将图表截图，直接上传到 Notion 页面。</li>
+            </ul>
+            <p><strong>3. 分享给团队：</strong>将 HTML 文件发送给团队成员，他们可以直接用浏览器打开查看。</p>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // 📥 数据区域：修改这里来更新 Host 数据
+        // ============================================
+        let hostData = [
+            { name: "阿明", kpi: 85, energy: 4, lastMonthKPI: 75 },
+            { name: "阿强", kpi: 92, energy: 2, lastMonthKPI: 88 },
+            { name: "阿珍", kpi: 65, energy: 4, lastMonthKPI: 60 },
+            { name: "阿豪", kpi: 58, energy: 2, lastMonthKPI: 55 },
+            { name: "阿Ken", kpi: 78, energy: 3, lastMonthKPI: 72 },
+            // 🔧 加入更多 Host 数据，格式如下：
+            // { name: "Host 姓名", kpi: 得分, energy: 能量值(1-5), lastMonthKPI: 上月 KPI },
+        ];
+
+        // ============================================
+        // 自动计算象限分类和进步状态
+        // ============================================
+        function calculateQuadrant(kpi, energy) {
+            if (kpi >= 80 && energy >= 4) return "王牌";
+            if (kpi >= 80 && energy < 4) return "被动";
+            if (kpi < 80 && energy >= 4) return "潜力";
+            return "高危";
+        }
+
+        function getProgressArrow(current, last) {
+            if (current > last) return "↑";
+            if (current < last) return "↓";
+            return "→";
+        }
+
+        function getQuadrantColor(quadrant) {
+            const colors = {
+                "王牌": "#00B050",
+                "被动": "#FFFF00",
+                "潜力": "#00B0F0",
+                "高危": "#FF0000"
+            };
+            return colors[quadrant] || "#000000";
+        }
+
+        // 处理数据
+        function processData() {
+            return hostData.map(host => ({
+                ...host,
+                quadrant: calculateQuadrant(host.kpi, host.energy),
+                progress: getProgressArrow(host.kpi, host.lastMonthKPI)
+            }));
+        }
+
+        // ============================================
+        // 更新数据表格
+        // ============================================
+        function updateTable() {
+            const processedData = processData();
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            processedData.forEach(host => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${host.name}</td>
+                    <td>${host.kpi}</td>
+                    <td>${host.energy}</td>
+                    <td style="color: ${getQuadrantColor(host.quadrant)}; font-weight: bold;">${host.quadrant}</td>
+                    <td>${host.lastMonthKPI}</td>
+                    <td style="font-size: 20px;">${host.progress}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        // ============================================
+        // 绘制散点图
+        // ============================================
+        let chart = null;
+
+        function createChart() {
+            const processedData = processData();
+            
+            // 按象限分组数据
+            const quadrantDatasets = {
+                "王牌": { x: [], y: [], names: [], bgColor: "#00B050" },
+                "被动": { x: [], y: [], names: [], bgColor: "#FFFF00" },
+                "潜力": { x: [], y: [], names: [], bgColor: "#00B0F0" },
+                "高危": { x: [], y: [], names: [], bgColor: "#FF0000" }
+            };
+
+            processedData.forEach(host => {
+                const q = host.quadrant;
+                quadrantDatasets[q].x.push(host.kpi);
+                quadrantDatasets[q].y.push(host.energy);
+                quadrantDatasets[q].names.push(host.name);
+            });
+
+            // 建立 Chart.js 数据系列
+            const datasets = Object.keys(quadrantDatasets)
+                .filter(q => quadrantDatasets[q].x.length > 0)
+                .map(q => ({
+                    label: q,
+                    data: quadrantDatasets[q].x.map((x, i) => ({
+                        x: x,
+                        y: quadrantDatasets[q].y[i],
+                        name: quadrantDatasets[q].names[i]
+                    })),
+                    backgroundColor: quadrantDatasets[q].bgColor,
+                    borderColor: quadrantDatasets[q].bgColor,
+                    pointRadius: 8,
+                    pointHoverRadius: 10
+                }));
+
+            // 建立图表
+            const ctx = document.getElementById('talentChart').getContext('2d');
+            
+            if (chart) {
+                chart.destroy();
+            }
+            
+            chart = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 14, family: "'Microsoft JhengHei', Arial" }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const point = context.parsed;
+                                    const name = context.dataset.data[context.dataIndex].name;
+                                    return `${name}: KPI ${point.x}, 能量值 ${point.y}`;
+                                }
+                            }
+                        },
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    xMin: 80,
+                                    xMax: 80,
+                                    yMin: 1,
+                                    yMax: 5,
+                                    borderColor: 'rgba(0, 0, 0, 0.5)',
+                                    borderWidth: 2,
+                                    label: {
+                                        display: true,
+                                        content: 'KPI 分界线 (80)',
+                                        position: 'start'
+                                    }
+                                },
+                                line2: {
+                                    type: 'line',
+                                    xMin: 0,
+                                    xMax: 100,
+                                    yMin: 4,
+                                    yMax: 4,
+                                    borderColor: 'rgba(0, 0, 0, 0.5)',
+                                    borderWidth: 2,
+                                    label: {
+                                        display: true,
+                                        content: '能量值分界线 (4)',
+                                        position: 'start'
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'KPI 得分 (%)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            min: 0,
+                            max: 100,
+                            ticks: {
+                                font: { size: 12 }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '能量值 (1-5)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            min: 1,
+                            max: 5,
+                            ticks: {
+                                font: { size: 12 },
+                                stepSize: 1
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ============================================
+        // 新增 Host 数据
+        // ============================================
+        function addHost() {
+            const name = document.getElementById('inputName').value;
+            const kpi = parseInt(document.getElementById('inputKPI').value);
+            const energy = parseInt(document.getElementById('inputEnergy').value);
+            const lastMonthKPI = parseInt(document.getElementById('inputLastMonth').value);
+            
+            if (!name || isNaN(kpi) || isNaN(energy) || isNaN(lastMonthKPI)) {
+                alert('请填写完整数据！');
+                return;
+            }
+            
+            hostData.push({
+                name: name,
+                kpi: kpi,
+                energy: energy,
+                lastMonthKPI: lastMonthKPI
+            });
+            
+            // 清空输入框
+            document.getElementById('inputName').value = '';
+            document.getElementById('inputKPI').value = '';
+            document.getElementById('inputEnergy').value = '';
+            document.getElementById('inputLastMonth').value = '';
+            
+            alert(`✅ 已新增 Host「${name}」！请按「更新图表」按钮。`);
+        }
+
+        // ============================================
+        // 更新图表
+        // ============================================
+        function updateChart() {
+            updateTable();
+            createChart();
+            alert('✅ 图表已更新！');
+        }
+
+        // ============================================
+        // 页面加载时初始化
+        // ============================================
+        window.onload = function() {
+            updateTable();
+            createChart();
+        };
+    </script>
+</body>
+</html>
